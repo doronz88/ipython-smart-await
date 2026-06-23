@@ -1,0 +1,97 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ipython-smart-await"
+version = "0.1.0"
+description = "Auto-await coroutine results (calls, subscripts, item-assignment) in the IPython REPL."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Doron Zarhi", email = "doronz@kayhut.com" },
+    { name = "Benjy Wiener", email = "benjywiener@gmail.com" },
+]
+keywords = ["ipython", "asyncio", "await", "repl", "extension", "jupyter"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: IPython",
+    "Framework :: Jupyter",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+dependencies = ["ipython>=8"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/doronz88/ipython-smart-await"
+Repository = "https://github.com/doronz88/ipython-smart-await"
+Issues = "https://github.com/doronz88/ipython-smart-await/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["smart_await"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+fix = true
+
+[tool.ruff.lint]
+select = [
+    # flake8-2020
+    "YTT",
+    # flake8-bugbear
+    "B",
+    # flake8-builtins
+    "A",
+    # flake8-comprehensions
+    "C4",
+    # flake8-debugger
+    "T10",
+    # flake8-simplify
+    "SIM",
+    # isort
+    "I",
+    # pycodestyle
+    "E",
+    "W",
+    # pyflakes
+    "F",
+    # pygrep-hooks
+    "PGH",
+    # pyupgrade
+    "UP",
+    # ruff
+    "RUF",
+    # tryceratops
+    "TRY",
+]
+ignore = [
+    # LineTooLong
+    "E501",
+    # Custom error classes
+    "TRY003",
+    # Abstract `raise` to an inner function
+    "TRY301",
+    # Use of `functools.lru_cache` or `functools.cache` on methods can lead to memory leaks
+    "B019",
+]
+
+[tool.ruff.lint.isort]
+lines-after-imports = 2
+extra-standard-library = ["typing_extensions"]
+
+[tool.ruff.format]
+preview = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
