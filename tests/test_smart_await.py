@@ -53,6 +53,10 @@ def test_subscript_read_is_wrapped(ip: InteractiveShell) -> None:
     assert _rewrite(ip, "a[0]") == "_maybe_await(a[0])"
 
 
+def test_attribute_read_is_wrapped(ip: InteractiveShell) -> None:
+    assert _rewrite(ip, "a.length") == "_maybe_await(a.length)"
+
+
 def test_subscript_assign_is_rewritten(ip: InteractiveShell) -> None:
     assert _rewrite(ip, "a[0] = 7") == "_setitem(a, 0, 7)"
 
@@ -89,6 +93,18 @@ def test_subscript_assign_routes_to_setindex(ip: InteractiveShell) -> None:
     ip.user_ns["a"] = a
     assert ip.run_cell("a[0] = 7").success
     assert a.store == {0: 7}
+
+
+def test_attribute_auto_awaited(ip: InteractiveShell) -> None:
+    class Proxy:
+        def __getattr__(self, name):
+            async def _resolve():
+                return f"resolved:{name}"
+
+            return _resolve()
+
+    ip.user_ns["a"] = Proxy()
+    assert ip.run_cell("a.length").result == "resolved:length"
 
 
 def test_dict_assign_unaffected(ip: InteractiveShell) -> None:

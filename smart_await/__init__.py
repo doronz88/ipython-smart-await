@@ -24,7 +24,7 @@ from typing import Any
 from IPython.core.interactiveshell import InteractiveShell
 
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["load_ipython_extension"]
 
 
@@ -76,6 +76,15 @@ class _SmartAwaitTransformer(ast.NodeTransformer):
         visited_node = self.generic_visit(node)
         assert isinstance(visited_node, ast.expr)
         # Only reads yield a (possibly awaitable) value; never wrap an assignment/deletion target.
+        if not isinstance(node.ctx, ast.Load):
+            return visited_node
+        return ast.Call(func=ast.Name(_maybe_await.__name__, ctx=ast.Load()), args=[visited_node], keywords=[])
+
+    def visit_Attribute(self, node: ast.Attribute) -> ast.AST:
+        visited_node = self.generic_visit(node)
+        assert isinstance(visited_node, ast.expr)
+        # Only reads yield a (possibly awaitable) value; never wrap an assignment/deletion target.
+        # Supports objects that dispatch attribute access to a coroutine (e.g. dynamic proxies).
         if not isinstance(node.ctx, ast.Load):
             return visited_node
         return ast.Call(func=ast.Name(_maybe_await.__name__, ctx=ast.Load()), args=[visited_node], keywords=[])
