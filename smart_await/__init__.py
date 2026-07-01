@@ -1,10 +1,11 @@
 """Auto-await coroutine results in the IPython REPL.
 
 Loading this extension (``%load_ext smart_await``) rewrites each input cell so that
-expressions which evaluate to a coroutine are awaited automatically:
+expressions which evaluate to an awaitable (a coroutine or any object exposing
+``__await__``) are awaited automatically:
 
-- calls:               ``foo()``        -> awaited if ``foo()`` returns a coroutine
-- subscript reads:     ``a[0]``         -> awaited if ``a.__getitem__`` returns a coroutine
+- calls:               ``foo()``        -> awaited if ``foo()`` returns an awaitable
+- subscript reads:     ``a[0]``         -> awaited if ``a.__getitem__`` returns an awaitable
 - subscript assigns:   ``a[0] = 7``     -> routed to ``a.setindex(0, 7)`` (awaited) when ``a``
                                            exposes an async ``setindex``; otherwise a normal
                                            ``a[0] = 7``
@@ -15,8 +16,8 @@ The cell is left untouched when it already uses ``await``/``async`` constructs.
 """
 
 import ast
-import asyncio
 import builtins
+import inspect
 import warnings
 from functools import partial
 from typing import Any
@@ -24,13 +25,17 @@ from typing import Any
 from IPython.core.interactiveshell import InteractiveShell
 
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["load_ipython_extension"]
 
 
 def _maybe_await(ip: InteractiveShell, obj: object) -> object:
-    """Await ``obj`` on the shell's loop runner if it is a coroutine, else return it unchanged."""
-    if asyncio.iscoroutine(obj):
+    """Await ``obj`` on the shell's loop runner if it is awaitable, else return it unchanged.
+
+    Covers plain coroutines as well as any object exposing ``__await__`` (custom awaitables,
+    futures, lazy proxies that resolve via ``await``), so the REPL transparently resolves them.
+    """
+    if inspect.isawaitable(obj):
         return ip.loop_runner(obj)
     return obj
 

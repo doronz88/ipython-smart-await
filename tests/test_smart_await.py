@@ -107,6 +107,37 @@ def test_attribute_auto_awaited(ip: InteractiveShell) -> None:
     assert ip.run_cell("a.length").result == "resolved:length"
 
 
+class Lazy:
+    """A non-coroutine awaitable (exposes __await__), like rpcclient's LazySymbol."""
+
+    def __init__(self, name: str) -> None:
+        self.name = name
+
+    def __await__(self):
+        async def _resolve():
+            return f"sym:{self.name}"
+
+        return _resolve().__await__()
+
+
+def test_subscript_returns_custom_awaitable_auto_awaited(ip: InteractiveShell) -> None:
+    class Jar:
+        def __getitem__(self, name):
+            return Lazy(name)
+
+    ip.user_ns["symbols"] = Jar()
+    assert ip.run_cell("symbols['errno']").result == "sym:errno"
+
+
+def test_attribute_returns_custom_awaitable_auto_awaited(ip: InteractiveShell) -> None:
+    class Jar:
+        def __getattr__(self, name):
+            return Lazy(name)
+
+    ip.user_ns["symbols"] = Jar()
+    assert ip.run_cell("symbols.errno").result == "sym:errno"
+
+
 def test_dict_assign_unaffected(ip: InteractiveShell) -> None:
     ip.user_ns["d"] = {}
     assert ip.run_cell("d['k'] = 5").success
